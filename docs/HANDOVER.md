@@ -66,6 +66,11 @@
   - 동작: 이벤트 탭이 Enter를 보면(터미널 앱, '영문·숫자 칸에서 자동 영문' 켜짐일 때) 0.3·0.8·1.5·3초에 화면 마지막 줄을 백그라운드로 읽어 프롬프트면 영문. 화면을 못 읽으면 Enter 직전 친 줄(TypedText)이 sudo·su·ssh·passwd·mysql -p 등이면 영문. 다음 Enter·Ctrl+C에서 한글로 되돌림(직접 한/영을 바꾸면 되돌리지 않음). ssh 첫 접속의 `(yes/no/...)?`도 포함.
   - 실기 1차: 맥 터미널 `화면 → 영문` 정상, 그러나 암호 뒤 한글 복귀 안 됨 → 맥 터미널이 암호 프롬프트에서 보안 입력을 켜 이벤트 탭이 Enter를 못 봄. 영문으로 바꾼 동안 보안 입력이 켜졌다 꺼지면 되돌리도록 보완. Termix는 로그상 `명령 → 영문`이 찍혔는데 표시창 변화 없이 한글이 입력됨 — 재현 확인 중.
 
+- [ ] F3. scrcpy(폰 DeX 화면)가 앞에 오면 영문(ABC)으로 자동 피난 — **구현, 실기 확인 필요** (2026-12-12 main에 병합, v0.6.0 이후). `App/InputSources.swift` `Fallback.passthrough`.
+  - 배경: `scrcpy --keyboard=uhid`로 폰(폴드8) DeX를 맥 전체화면에 띄우고 폰의 안드로이드 OG키보드(sebeol390-ime)로 세벌식을 칠 때, 맥 OG키보드도 같은 한/영 키(Caps Lock·오른쪽 Option)에 반응해 둘이 엇갈림. 맥이 한글이면 맥 OG가 키를 먼저 조합해 폰으로 아무것도 안 감(먹통). 맥을 ABC로 두면 정상 (진석 실기, 2026-12-12).
+  - 수정: 기존 순정 피난(Fallback)에 고정 목록 `passthrough = ["scrcpy"]` 추가. 이 앱에서는 순정 한국어가 아니라 영문(`latinID`: ABC → U.S.)으로 바꾸고, 벗어나면 OG키보드로 되돌림. scrcpy는 터미널에서 띄운 실행 파일이라 번들 ID가 없어 실행 파일 이름으로 식별(`Fallback.id(of:)`). SecureWatch 되돌리기도 이 앱에선 건너뜀.
+  - 실기로 확인할 것: ① scrcpy 창이 앞에 오면 ABC로 바뀌는지 ② 터미널 등 다른 앱으로 가면 OG키보드로 돌아오는지 ③ scrcpy 안에서 Caps Lock 한/영이 폰 쪽만 바뀌는지.
+
 ### 2단계
 
 - [ ] O1. App을 SwiftPM 타깃으로 (증분 빌드 + HangulCore public API 정리)
@@ -171,3 +176,5 @@
 | 2026-12-12 | 진석 + Claude | B16 실기 확인 완료(보안 입력 뒤 복귀 해결), 완료 처리·`B16DIAG`를 debug 레벨로 |
 | 2026-12-12 | Claude | B17 보류 유지, `B17DIAG` 로그를 debug 레벨로 (평소 로그에서 빠짐) |
 | 2026-12-12 | Claude | v0.6.0 릴리스 준비: Info.plist 0.6.0 (태그는 진석이 맥에서) |
+| 2026-12-12 | 진석 + Claude | F3 구현: scrcpy(폰 DeX)가 앞에 오면 ABC로 피난(`Fallback.passthrough`), 실행 파일 이름으로 식별. **실기 확인 필요** |
+| 2026-12-12 | Claude | F3 브랜치(`f3-scrcpy-passthrough`)를 main에 병합 — v0.6.0 태그 뒤라 다음 릴리스에 포함. SecureWatch 충돌은 F3의 앱 식별 + B16DIAG debug 레벨로 정리 |

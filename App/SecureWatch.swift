@@ -81,7 +81,8 @@ enum SecureWatch {
 
     private static func restoreIfNeeded() {
         guard systemSwitched, !InputSources.ogIsCurrent else { return }
-        if let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, Fallback.apps.contains(app) { return }
+        if let app = Fallback.id(of: NSWorkspace.shared.frontmostApplication),
+           Fallback.apps.contains(app) || Fallback.passthrough.contains(app) { return }
         keyLog.debug("B16DIAG 되돌리기 시도: 지금 \(InputSources.currentID, privacy: .public) → \(InputSources.ogID, privacy: .public)")
         let ok = InputSources.select(InputSources.ogID)
         keyLog.info("보안 입력 뒤 순정에 남음 → OG키보드로 되돌림 \(ok ? "성공" : "실패", privacy: .public)")
