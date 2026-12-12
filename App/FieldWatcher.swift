@@ -35,9 +35,10 @@ enum FieldWatcher {
     /// 한 번 물을 때 최대 대기 시간
     private static let timeout: Float = 0.25
 
-    // DIAG(B16 임시): 포커스 세대 번호. 포커스 알림마다 늘린다 (메인에서만). 진단 끝나면 정리
+    // 포커스 세대 번호. 포커스 알림마다 늘린다 (메인에서만). 낡은 판정 결과를 버리는 데 쓴다 (B16)
     private static var focusGen = 0
-    private static func diag(_ s: String) { keyLog.info("B16DIAG \(s, privacy: .public)") }
+    /// 판정 과정 기록 (B16 진단용, debug 레벨: `log stream --level debug`로만 보임)
+    private static func diag(_ s: String) { keyLog.debug("B16DIAG \(s, privacy: .public)") }
 
     static func start() {
         NSWorkspace.shared.notificationCenter.addObserver(
