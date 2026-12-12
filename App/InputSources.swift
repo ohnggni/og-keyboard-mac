@@ -31,7 +31,16 @@ enum InputSources {
         }
         if ids.contains("com.apple.inputmethod.Korean.390Sebulshik") { return "com.apple.inputmethod.Korean.390Sebulshik" }
         if let k = ids.first(where: { $0.hasPrefix("com.apple.inputmethod.Korean.") }) { return k }
-        return "com.apple.keylayout.ABC"
+        return latinID
+    }
+
+    /// 켜져 있는 라틴(영문) 입력 소스: ABC → U.S.
+    static var latinID: String {
+        let filter = [kTISPropertyInputSourceID as String: "com.apple.keylayout.ABC"] as CFDictionary
+        if let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource], !list.isEmpty {
+            return "com.apple.keylayout.ABC"
+        }
+        return "com.apple.keylayout.US"
     }
 }
 
@@ -46,19 +55,30 @@ enum Fallback {
         set { UserDefaults.standard.set(Array(newValue).sorted(), forKey: key) }
     }
 
+    /// F3: 키를 그대로 다른 기기로 넘기는 앱 (실행 파일 이름). 이 앱에서는 맥 쪽에서 조합하면 안 되므로
+    /// 순정 한국어가 아니라 영문(ABC)으로 피난한다. scrcpy --keyboard=uhid로 폰 DeX를 쓸 때,
+    /// 맥 OG키보드와 폰 OG키보드가 같은 한/영 키에 함께 반응해 엇갈리던 문제.
+    static let passthrough: Set<String> = ["scrcpy"]
+
+    /// 앱 식별자: 번들 ID, 없으면(터미널에서 띄운 scrcpy 같은 실행 파일) 실행 파일 이름
+    static func id(of app: NSRunningApplication?) -> String? {
+        app?.bundleIdentifier ?? app?.executableURL?.lastPathComponent
+    }
+
     static func start() {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
             let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            apply(app?.bundleIdentifier)
+            apply(id(of: app))
         }
     }
 
     static func apply(_ app: String?) {
         guard let app = app else { return }
-        if apps.contains(app) {
+        let toLatin = passthrough.contains(app)
+        if apps.contains(app) || toLatin {
             if InputSources.ogIsCurrent {
-                let to = InputSources.nativeID
+                let to = toLatin ? InputSources.latinID : InputSources.nativeID
                 switchedAway = InputSources.select(to)
                 keyLog.info("순정 피난: \(app, privacy: .public) → \(to, privacy: .public)")
             }
