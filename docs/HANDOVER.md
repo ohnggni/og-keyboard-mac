@@ -119,6 +119,7 @@
   - 마무리(2026-12-12): 진석 실기로 칸 자동 전환·보안 입력 뒤 복귀 모두 해결 확인. `B16DIAG` 로그는 debug 레벨로 낮춤(`log stream --level debug`로만 보임). 의뢰서의 나머지(수동 전환 시 `originalHangul` 복원 무효화 명문화, 전이 규칙 HangulCore 분리·테스트)는 증상이 해결돼 보류 — 같은 증상이 다시 보이면 새 항목으로.
 - [ ] B17. Safari ChatGPT 입력창이 비어 있을 때 첫 자모가 한 번 더 박힘 (`했어` → `ㅎ했어`, `이진석` → `ㅇ이진석`). 순정 2벌식은 안 생김(진석 실기) — **진단 중**.
   - 추정: 편집기가 첫 글자를 받으며 다시 그릴 때 앱 쪽 밑줄 글자가 일반 글자로 박히는데, 입력기는 계속 조합 중으로 알고 다음 키에 밑줄을 새로 씀. `updateMarked`·`commit`·`commitComposition`·`deactivateServer`에 `B17DIAG` 임시 로그(길이·위치만).
+  - 보류(2026-11-21, 진석: 재현이 잘 안 됨). 키마다 찍혀 로그가 시끄러워 2026-12-12 debug 레벨로 낮춤 — 다시 잡을 땐 `log stream --level debug --predicate 'subsystem == "kr.ogapp.inputmethod.OGKeyboard"'`로 본다.
 - [x] B12. Termix에서 일부 기호 키가 원래 글자로 입력됨 (390의 Shift+쉼표·마침표 → `<` `>`) — **원인 재확정·우회 구현·실기 확인 완료 (2026-11-14)**.
   - 원인: Termix는 네이티브가 아니라 **Electron + xterm.js**. 입력기가 조합 글자 없이 1자만 넣으면 Chromium(`render_widget_host_view_cocoa.mm` keyEvent)이 원래 키 정보(key=`<`)로 keydown을 보내고 넣은 글자(`2`)는 keypress로 보낸다. xterm.js `_keyDown`은 한 글자 키를 `ev.key`로 바로 셸에 보내고 keypress를 버린다. 단 key가 A~Z 대문자면 keypress로 미루는 HACK이 있어서 Shift+M(→1)·J(→4)는 정상이었던 것 (11-13 진단의 "Shift 키만 깨짐" 구분은 틀림 — M·J도 Shift 키).
   - 예측(실기로 확인할 것): ① 한글 조합 중(밑줄) 바로 뒤의 Shift+쉼표는 정상 (조합 글자가 있으면 Chromium이 keydown을 229로 보냄) ② 391 자판은 Shift 없는 `-` `[` `]` `\` `` ` `` 등 기호 키 21개도 같은 증상.
@@ -168,3 +169,4 @@
 | 2026-11-26 | Claude | B16 진단: 입력기 바뀜 순간의 입력기 ID·보안 입력 여부, 되돌리기 시도 로그(`B16DIAG`) |
 | 2026-11-26 | 진석 + Claude | B16 원인 확정(로그 20:09:44~45): 풀린 뒤 OG키보드로 되돌린 0.05초 뒤 맥이 늦게 ABC로 한 번 더 바꿈 → 보안 입력 꺼진 뒤라 사용자 전환으로 오판. 수정 ⑦: 풀린 뒤 1.5초는 맥의 늦은 전환으로 보고 되돌림·기록 유지 |
 | 2026-12-12 | 진석 + Claude | B16 실기 확인 완료(보안 입력 뒤 복귀 해결), 완료 처리·`B16DIAG`를 debug 레벨로 |
+| 2026-12-12 | Claude | B17 보류 유지, `B17DIAG` 로그를 debug 레벨로 (평소 로그에서 빠짐) |
