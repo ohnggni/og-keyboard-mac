@@ -18,6 +18,9 @@ enum ModeState {
                 defaults.set(appModes, forKey: "appModes")
             }
             StatusBar.shared.update()
+            if let c = InputController.active, c.hasComposition {
+                keyLog.info("B18DIAG ⚠️ 조합 중에 한/영이 바뀜 → \(hangul ? "한글" : "영문", privacy: .public) (확정 안 됨)")
+            }
         }
     }
     static var layout = Layouts.byId(defaults.string(forKey: "layout") ?? "390") {
@@ -115,6 +118,8 @@ final class InputController: IMKInputController {
     static weak var active: InputController?
 
     override func activateServer(_ sender: Any!) {
+        // B18 진단: 활성화가 첫 키보다 늦게 오는지 (DKST 2.8.7과 같은 증상 확인용)
+        keyLog.info("B18DIAG 활성화 [\(self.textClient(sender)?.bundleIdentifier() ?? "?", privacy: .public)] 조합중=\(self.hasComposition, privacy: .public) 같은컨트롤러=\(InputController.active === self, privacy: .public) 한글=\(ModeState.hangul, privacy: .public)")
         InputController.active = self
         // 키 → 글자 변환을 US 배열로 고정 (자판 표가 US 기준)
         (sender as? IMKTextInput)?.overrideKeyboard(withKeyboardNamed: "com.apple.keylayout.US")
@@ -123,6 +128,7 @@ final class InputController: IMKInputController {
         TypedText.clear()
         ModeState.activate(app: textClient(sender)?.bundleIdentifier())
         FieldWatcher.recheckNow()   // B16: 포커스 알림이 늦거나 없을 때 대비
+        keyLog.info("B18DIAG 활성화 끝 조합중=\(self.hasComposition, privacy: .public) 한글=\(ModeState.hangul, privacy: .public)")
     }
 
     override func deactivateServer(_ sender: Any!) {
@@ -140,6 +146,9 @@ final class InputController: IMKInputController {
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
         guard let event = event else { return false }
         if event.type == .flagsChanged { return handleFlags(event, sender) }
+        if event.type == .keyDown {
+            keyLog.info("B18DIAG 키 \(event.keyCode, privacy: .public) 활성컨트롤러=\(InputController.active === self, privacy: .public) 조합중=\(self.hasComposition, privacy: .public) 한글=\(ModeState.hangul, privacy: .public)")
+        }
         if event.type != .keyDown { return false }
         let ours = KeySender.isOurs(event)
         if ours { return false }   // 우리가 흉내 내 보낸 키는 그대로 통과
