@@ -2,6 +2,8 @@
 # OG키보드(맥) 개발용: 받아오기 → 테스트 → 빌드 → 설치 → 재시작을 한 번에.
 #   ./dev.sh          전체
 #   ./dev.sh log      입력기 로그 실시간 보기 (Ctrl+C로 끝)
+#   ./dev.sh past [분]  지난 입력기 로그 보기 (기본 10분, 문제가 난 직후에)
+#                     맥은 info 로그를 디스크에 안 남겨서, 지난 기록엔 notice 이상(B18 등)만 보인다
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -9,6 +11,9 @@ NAME=OGKeyboard
 APP="build/$NAME.app"
 DEST="$HOME/Library/Input Methods/$NAME.app"
 
+if [[ "${1:-}" == "past" ]]; then
+  exec log show --style compact --info --last "${2:-10}m" --predicate "subsystem == \"kr.ogapp.inputmethod.OGKeyboard\""
+fi
 if [[ "${1:-}" == "log" ]]; then
   exec log stream --style compact --level info --predicate "subsystem == \"kr.ogapp.inputmethod.OGKeyboard\""
 fi
