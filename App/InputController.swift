@@ -151,7 +151,7 @@ final class InputController: IMKInputController {
         if event.type != .keyDown { return false }
         let ours = KeySender.isOurs(event)
         if ours { return false }   // 우리가 흉내 내 보낸 키는 그대로 통과
-        CapsMonitor.shared.tapEarlyIfHeld()   // B18: Caps Lock을 떼기 전에 친 키는 한/영을 먼저 바꾸고 처리
+        let earlyCaps = CapsMonitor.shared.tapEarlyIfHeld()   // B18: Caps Lock을 떼기 전에 친 키는 한/영을 먼저 바꾸고 처리
         if event.keyCode == Key.delete { CommitGuard.claimBackspace() }   // B15: 탭 쪽 대신 지우기 취소
 
         // B12: 걸어둔 글자가 있으면 먼저 처리. Backspace는 그 글자만 지우고, 그 밖의 키는 넣은 뒤 평소대로
@@ -196,6 +196,15 @@ final class InputController: IMKInputController {
         // 영문 모드: 그대로 통과 (글자는 기록만)
         if !ModeState.hangul {
             commit(sender)
+            // B18: 방금 Caps Lock을 짧게 누른 것으로 처리했으면 이 키는 대문자 고정이 켜진 채 만들어진 것 → 소문자로 넣는다
+            if earlyCaps, !event.modifierFlags.contains(.shift), let ch = event.characters, ch.count == 1,
+               ch.uppercased() == ch, ch.lowercased() != ch, let client = textClient(sender) {
+                let lower = ch.lowercased()
+                client.insertText(lower, replacementRange: NSRange(location: NSNotFound, length: NSNotFound))
+                TypedText.append(lower)
+                if let c = lower.first, c.isASCII { KeyLog.key(c) }
+                return true
+            }
             noteEnglish(event)
             return false
         }
