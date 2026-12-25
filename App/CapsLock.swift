@@ -61,6 +61,21 @@ final class CapsMonitor {
         manager = m
     }
 
+    /// B18: Caps Lock을 떼기 전에 다른 키가 눌림 (빠르게 치면 'Caps Lock 누름 → k 누름 → Caps Lock 뗌' 순서가 된다).
+    /// 뗄 때까지 기다리면 그 키가 영문 대문자로 나가므로(av-pipeline과 → av-pipelineK…), 0.4초 안이면 지금 짧게 누른 것으로 처리한다.
+    /// 입력기가 그 키를 처리하기 전에 부른다. 처리했으면 true.
+    @discardableResult
+    func tapEarlyIfHeld() -> Bool {
+        guard let start = downAt, Date().timeIntervalSince(start) < longPress,
+              InputSources.ogIsCurrent else { return false }
+        downAt = nil   // 뗄 때는 아무것도 하지 않게
+        if CapsLock.isOn { CapsLock.set(false) }
+        keyLog.info("Caps Lock 떼기 전에 다음 키 → 짧게 누른 것으로 보고 한/영")
+        onTap?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { StatusBar.shared.update() }
+        return true
+    }
+
     private func handle(pressed: Bool) {
         if pressed {
             if downAt == nil { downAt = Date() }   // 장치가 여럿이면 같은 누름이 두 번 올 수 있음

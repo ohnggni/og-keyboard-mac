@@ -151,6 +151,7 @@ final class InputController: IMKInputController {
         if event.type != .keyDown { return false }
         let ours = KeySender.isOurs(event)
         if ours { return false }   // 우리가 흉내 내 보낸 키는 그대로 통과
+        CapsMonitor.shared.tapEarlyIfHeld()   // B18: Caps Lock을 떼기 전에 친 키는 한/영을 먼저 바꾸고 처리
         if event.keyCode == Key.delete { CommitGuard.claimBackspace() }   // B15: 탭 쪽 대신 지우기 취소
 
         // B12: 걸어둔 글자가 있으면 먼저 처리. Backspace는 그 글자만 지우고, 그 밖의 키는 넣은 뒤 평소대로

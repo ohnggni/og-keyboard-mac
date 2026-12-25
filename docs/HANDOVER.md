@@ -129,6 +129,8 @@
   - 우리 쪽 후보: `activateServer`가 앱별 한/영 기억(`ModeState.activate`)·칸 재판정(`FieldWatcher.recheckNow`)을 돌리는데, 첫 키가 먼저 와서 조합 중일 때 한/영이 바뀌면 — 칸 판정 영문 전환은 확정(자음 분리), 앱 기억·칸 복원은 확정 없이 바뀜(자음 소실 가능).
   - 진단: `B18DIAG` 임시 로그(info) — 키 도착·활성화 순서, 활성 컨트롤러 일치 여부, 조합 중 한/영 변경 경고.
   - 실기: 재현이 잘 안 됨(진석, 2026-12-22) → 확실한 경로부터 막음: `ModeState.hangul`이 조합 중에 바뀌면 조합 글자를 먼저 확정(`B18DIAG 조합 중에 한/영이 바뀜` 로그). 키마다 찍던 로그는 빼고 활성화 줄만 남김. 문제가 난 직후 `./dev.sh past [분]`으로 지난 로그를 본다. **실기 확인 필요**.
+  - 실기 재현(2026-12-26, 진석): `av-pipeline과` → `av-pipelineK…`. 대문자 K가 단서 — Caps Lock은 누를 때 맥이 대문자 고정을 켜는데 OG키보드는 **뗄 때** 짧게/길게를 판단해 한/영. 빠르게 치면 'Caps Lock 누름 → k 누름 → Caps Lock 뗌'이 되어 k가 아직 영문·대문자 고정 상태로 나감.
+  - 수정: Caps Lock을 누른 지 0.4초 안에 다른 키가 오면 그 키를 처리하기 전에 짧게 누른 것으로 보고 대문자 고정 되돌림 + 한/영(`CapsMonitor.tapEarlyIfHeld`, 로그 `Caps Lock 떼기 전에 다음 키`). 뗄 때는 아무것도 안 함. **실기 확인 필요**.
 - [x] B12. Termix에서 일부 기호 키가 원래 글자로 입력됨 (390의 Shift+쉼표·마침표 → `<` `>`) — **원인 재확정·우회 구현·실기 확인 완료 (2026-11-14)**.
   - 원인: Termix는 네이티브가 아니라 **Electron + xterm.js**. 입력기가 조합 글자 없이 1자만 넣으면 Chromium(`render_widget_host_view_cocoa.mm` keyEvent)이 원래 키 정보(key=`<`)로 keydown을 보내고 넣은 글자(`2`)는 keypress로 보낸다. xterm.js `_keyDown`은 한 글자 키를 `ev.key`로 바로 셸에 보내고 keypress를 버린다. 단 key가 A~Z 대문자면 keypress로 미루는 HACK이 있어서 Shift+M(→1)·J(→4)는 정상이었던 것 (11-13 진단의 "Shift 키만 깨짐" 구분은 틀림 — M·J도 Shift 키).
   - 예측(실기로 확인할 것): ① 한글 조합 중(밑줄) 바로 뒤의 Shift+쉼표는 정상 (조합 글자가 있으면 Chromium이 keydown을 229로 보냄) ② 391 자판은 Shift 없는 `-` `[` `]` `\` `` ` `` 등 기호 키 21개도 같은 증상.
@@ -184,3 +186,4 @@
 | 2026-12-12 | Claude | F3 브랜치(`f3-scrcpy-passthrough`)를 main에 병합 — v0.6.0 태그 뒤라 다음 릴리스에 포함. SecureWatch 충돌은 F3의 앱 식별 + B16DIAG debug 레벨로 정리 |
 | 2026-12-21 | Claude | B18 등록(첫 자음 씹힘, DKST 2.8.7 참고) — `B18DIAG` 임시 로그 |
 | 2026-12-22 | Claude | B18: 조합 중 한/영 변경 시 먼저 확정, 키마다 찍던 로그 제거, `./dev.sh past` 추가. **실기 확인 필요** |
+| 2026-12-26 | 진석 + Claude | B18 원인 하나 확정(Caps Lock 떼기 전에 친 첫 키가 영문 대문자로 나감) → 떼기 전 다음 키면 즉시 한/영. **실기 확인 필요** |
